@@ -1,0 +1,294 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self' https://cdn.jsdelivr.net; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; script-src 'self' https://cdn.jsdelivr.net 'unsafe-inline'; connect-src 'self'; worker-src 'self' blob:;" />
+  <title>Quantum Collider Studio</title>
+  <link rel="stylesheet" href="./styles.css" />
+  <script defer src="https://cdn.jsdelivr.net/npm/chart.js@4.5.0/dist/chart.umd.min.js"></script>
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.184.0/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.184.0/examples/jsm/"
+    }
+  }
+  </script>
+</head>
+<body>
+  <main class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <div class="logo-orb" aria-hidden="true"></div>
+        <div>
+          <h1>Quantum Collider Studio</h1>
+          <p>Interactive atom and nuclear collision simulation / Web + Electron</p>
+        </div>
+      </div>
+      <div class="status-strip" aria-live="polite">
+        <span class="pill"><span class="dot"></span><strong id="runState">Ready</strong></span>
+        <span class="pill">Model <strong id="modelBadge">Semi-classical + nuclear barrier</strong></span>
+        <span class="pill">FPS <strong id="fpsBadge">--</strong></span>
+        <span class="pill">Frame <strong id="frameBadge">0 / 0</strong></span>
+      </div>
+      <div class="actions">
+        <button class="btn ghost" id="btnLoadDT" title="Deuterium + Tritium preset">D–T Fusion</button>
+        <button class="btn ghost" id="btnLoadPb" title="Lead ion preset">Pb–Pb</button>
+        <button class="btn primary" id="btnRunTop">▶ Run</button>
+      </div>
+    </header>
+
+    <section class="workspace">
+      <aside class="panel left-panel" aria-label="Simulation controls">
+        <article class="card">
+          <div class="card-title"><h2>Atom A</h2><span id="chargeA">q = 0e</span></div>
+          <div class="atom-header">
+            <div class="atom-badge"><strong id="symbolA">H</strong></div>
+            <div class="atom-meta">
+              <b id="nameA">Hydrogen</b>
+              <small id="metaA">Z=1 · A=1 · 1s¹</small>
+            </div>
+          </div>
+          <div class="field">
+            <label for="elementA">Select a real element</label>
+            <select id="elementA"></select>
+          </div>
+          <div class="control-grid three" style="margin-top:10px">
+            <div class="field">
+              <label for="zA">Protons Z</label>
+              <input id="zA" type="number" min="1" max="200" value="1" />
+            </div>
+            <div class="field">
+              <label for="nA">Neutrons N</label>
+              <input id="nA" type="number" min="0" max="320" value="0" />
+            </div>
+            <div class="field">
+              <label for="eA">Electrons e⁻</label>
+              <input id="eA" type="number" min="0" max="240" value="1" />
+            </div>
+          </div>
+        </article>
+
+        <article class="card">
+          <div class="card-title"><h2>Atom B</h2><span id="chargeB">q = 0e</span></div>
+          <div class="atom-header">
+            <div class="atom-badge"><strong id="symbolB">H</strong></div>
+            <div class="atom-meta">
+              <b id="nameB">Hydrogen</b>
+              <small id="metaB">Z=1 · A=1 · 1s¹</small>
+            </div>
+          </div>
+          <div class="field">
+            <label for="elementB">Select a real element</label>
+            <select id="elementB"></select>
+          </div>
+          <div class="control-grid three" style="margin-top:10px">
+            <div class="field">
+              <label for="zB">Protons Z</label>
+              <input id="zB" type="number" min="1" max="200" value="1" />
+            </div>
+            <div class="field">
+              <label for="nB">Neutrons N</label>
+              <input id="nB" type="number" min="0" max="320" value="0" />
+            </div>
+            <div class="field">
+              <label for="eB">Electrons e⁻</label>
+              <input id="eB" type="number" min="0" max="240" value="1" />
+            </div>
+          </div>
+        </article>
+
+        <article class="card compact">
+          <div class="card-title"><h3>Collision Setup</h3><span>speed, energy, axis</span></div>
+          <div class="control-grid">
+            <div class="field">
+              <label for="energyMode">Incident mode</label>
+              <select id="energyMode">
+                <option value="mach">Mach / m·s⁻¹</option>
+                <option value="mev">Accelerator MeV/u</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="axisMode">Observation axis</label>
+              <select id="axisMode">
+                <option value="xyz">XYZ 3D</option>
+                <option value="xy">XY plane</option>
+                <option value="xz">XZ plane</option>
+                <option value="yz">YZ plane</option>
+              </select>
+            </div>
+          </div>
+          <div class="field" style="margin-top:12px" id="machControl">
+            <label for="mach">Relative speed Mach <output id="machOut">2.00</output></label>
+            <input id="mach" type="range" min="0.1" max="60" step="0.1" value="2" />
+          </div>
+          <div class="field hidden" style="margin-top:12px" id="energyControl">
+            <label for="energyMev">Beam energy MeV/u <output id="energyMevOut">100.0</output></label>
+            <input id="energyMev" type="range" min="0.001" max="7000" step="0.001" value="100" />
+          </div>
+          <div class="field" style="margin-top:12px">
+            <label for="impact">Impact parameter b / nuclear radius <output id="impactOut">0.25</output></label>
+            <input id="impact" type="range" min="0" max="3" step="0.01" value="0.25" />
+          </div>
+          <div class="control-grid" style="margin-top:12px">
+            <div class="field">
+              <label for="frames">Frame count</label>
+              <input id="frames" type="number" min="180" max="1800" value="720" />
+            </div>
+            <div class="field">
+              <label for="timeWarp">Playback speed</label>
+              <select id="timeWarp">
+                <option value="0.25">0.25×</option>
+                <option value="0.5">0.5×</option>
+                <option value="1" selected>1×</option>
+                <option value="2">2×</option>
+                <option value="4">4×</option>
+              </select>
+            </div>
+          </div>
+          <div class="toggle-row">
+            <label class="switch"><input type="checkbox" id="showElectrons" checked /> Electron shells</label>
+            <label class="switch"><input type="checkbox" id="showTrails" checked /> Trails</label>
+            <label class="switch"><input type="checkbox" id="showDetector" checked /> Detector</label>
+            <label class="switch"><input type="checkbox" id="showFields" checked /> Fields / potential</label>
+            <label class="switch"><input type="checkbox" id="quantumToggle" checked /> Tunneling estimate</label>
+          </div>
+          <div class="preset-row">
+            <button class="chip" data-preset="mach2">Mach 2 H–H</button>
+            <button class="chip" data-preset="dt">D–T</button>
+            <button class="chip" data-preset="carbonOxygen">C–O</button>
+            <button class="chip" data-preset="lead">Pb–Pb</button>
+            <button class="chip" data-preset="customIon">Fe²⁶⁺ + O⁸⁺</button>
+          </div>
+        </article>
+
+        <article class="card compact">
+          <div class="card-title"><h3>Graphs / Data</h3><span>live switching</span></div>
+          <div class="control-grid">
+            <div class="field">
+              <label for="graphMetric">Primary graph</label>
+              <select id="graphMetric">
+                <option value="energies">Energy</option>
+                <option value="distance">Internuclear distance</option>
+                <option value="ionization">Electrons / ionization</option>
+                <option value="temperature">Temperature estimate</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="particleBudget">Displayed particles</label>
+              <select id="particleBudget">
+                <option value="low">Low load</option>
+                <option value="medium" selected>Standard</option>
+                <option value="high">High density</option>
+              </select>
+            </div>
+          </div>
+          <div class="toggle-row">
+            <button class="btn ghost" id="btnExportCsv">CSV</button>
+            <button class="btn ghost" id="btnExportReport">Report.md</button>
+            <button class="btn ghost" id="btnSnapshot">PNG Snapshot</button>
+          </div>
+        </article>
+      </aside>
+
+      <section class="scene-shell" aria-label="3D simulation viewport">
+        <canvas id="sceneCanvas"></canvas>
+        <div class="scene-overlay">
+          <div class="hud-top">
+            <div class="hud-box">
+              <h3>Outcome</h3>
+              <div class="big" id="outcomeText">Elastic / ready</div>
+              <p id="outcomeSub">Adjust the setup, then run the experiment.</p>
+            </div>
+            <div class="hud-box event-log" id="eventLog">
+              <h3>Event Stream</h3>
+              <div class="event-row"><span class="event-time">t=0</span><span class="event-text">Simulator initialized</span></div>
+            </div>
+          </div>
+          <div class="hud-bottom">
+            <div class="hud-box">
+              <h3>Chamber Legend</h3>
+              <div class="legend">
+                <span><i class="i-proton"></i>Proton</span>
+                <span><i class="i-neutron"></i>Neutron</span>
+                <span><i class="i-electron"></i>Electron</span>
+                <span><i class="i-gamma"></i>γ / radiation</span>
+              </div>
+            </div>
+            <div class="hud-box">
+              <h3>Scale note</h3>
+              <p>Nuclei and electron clouds are visually exaggerated so they can be seen together. The physics model uses its own internal unit system.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <aside class="panel right-panel" aria-label="Analysis panel">
+        <div class="tabs" role="tablist">
+          <button class="tab active" data-tab="observe">Observe</button>
+          <button class="tab" data-tab="report">Report</button>
+          <button class="tab" data-tab="model">Model</button>
+        </div>
+
+        <section class="tab-panel active" id="tab-observe">
+          <div class="kpi-grid">
+            <div class="kpi"><small>Center-of-mass KE</small><strong id="kpiKe">0 eV</strong></div>
+            <div class="kpi"><small>Coulomb barrier</small><strong id="kpiBarrier">0 MeV</strong></div>
+            <div class="kpi"><small>Ionized e⁻</small><strong id="kpiIonized">0</strong></div>
+            <div class="kpi"><small>Q-value</small><strong id="kpiQ">0 MeV</strong></div>
+          </div>
+          <article class="card chart-card">
+            <canvas id="metricsChart"></canvas>
+          </article>
+          <article class="card compact">
+            <div class="card-title"><h3>Current Frame Readout</h3><span id="currentT">t = 0 as</span></div>
+            <table class="data-table">
+              <tbody id="frameTable"></tbody>
+            </table>
+          </article>
+        </section>
+
+        <section class="tab-panel" id="tab-report">
+          <article class="card report" id="reportPanel"></article>
+        </section>
+
+        <section class="tab-panel" id="tab-model">
+          <article class="card report">
+            <h3>Physics Engine Summary</h3>
+            <p>This app is an educational and experiment-design <b>semi-classical event display</b>. It combines atomic data, Coulomb-barrier estimates, binding-energy approximations, electron stripping, scattering, fusion candidates, and decay candidates, then visualizes them in a 3D detector scene.</p>
+            <ul>
+              <li>Nuclear radius: <code>R = r₀ A^(1/3)</code>, r₀≈1.2 fm</li>
+              <li>Barrier: <code>Vᶜ ≈ 1.44 Z₁Z₂ / (R₁+R₂) MeV</code></li>
+              <li>Binding energy: semi-empirical mass formula (SEMF) approximation</li>
+              <li>Electron ionization: heuristic based on first-ionization energy and collision-field strength</li>
+              <li>Tunneling: simplified probability based on Gamow-like exponential attenuation</li>
+            </ul>
+            <p class="note">For precision research, use validated solvers such as Geant4, FLUKA, ROOT, SRIM, or PIC/MD codes. This project targets phenomenon-level intuition and a modern experimental UI.</p>
+          </article>
+        </section>
+      </aside>
+    </section>
+
+    <footer class="timeline">
+      <div class="transport">
+        <button class="btn icon" id="btnReset" title="reset">↺</button>
+        <button class="btn icon" id="btnStepBack" title="one frame back">◀</button>
+        <button class="btn primary" id="btnPlay">▶</button>
+        <button class="btn icon" id="btnStepForward" title="one frame forward">▶</button>
+      </div>
+      <div class="timeline-center">
+        <input class="scrubber" id="frameSlider" type="range" min="0" max="719" value="0" />
+        <div class="timeline-labels"><span>pre-collision</span><span id="timelineTime">0 as</span><span>post-event</span></div>
+      </div>
+      <div class="mini-stats">
+        <div class="mini-stat"><small>Distance</small><strong id="miniDistance">--</strong></div>
+        <div class="mini-stat"><small>Potential</small><strong id="miniPotential">--</strong></div>
+        <div class="mini-stat"><small>Temperature</small><strong id="miniTemp">--</strong></div>
+      </div>
+    </footer>
+  </main>
+  <div class="toast" id="toast"></div>
+  <script type="module" src="./app.js"></script>
+</body>
+</html>

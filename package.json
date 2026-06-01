@@ -1,0 +1,27 @@
+{
+  "name": "quantum-collider-studio",
+  "version": "1.0.0",
+  "description": "Dark-mode interactive atom and nuclear collision event-display simulator for Web and Electron.",
+  "main": "main.js",
+  "type": "commonjs",
+  "scripts": {
+    "start": "electron .",
+    "serve": "http-server . -p 5173 -c-1",
+    "dev": "http-server . -p 5173 -c-1"
+  },
+  "keywords": [
+    "physics",
+    "nuclear-physics",
+    "threejs",
+    "electron",
+    "simulation",
+    "collider",
+    "event-display",
+    "webgl"
+  ],
+  "license": "MIT",
+  "devDependencies": {
+    "electron": "^31.0.0",
+    "http-server": "^14.1.1"
+  }
+}
